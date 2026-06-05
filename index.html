@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>국악기 탐정 퀴즈</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+            background: #f0f4f8;
+            text-align: center;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2c5282; margin-bottom: 5px; }
+        #progress { font-weight: bold; color: #718096; margin-bottom: 20px; }
+        
+        #imageBox {
+            width: 100%;
+            height: 300px;
+            margin: 20px auto;
+            overflow: hidden;
+            border-radius: 20px;
+            border: 5px solid #edf2f7;
+            background: #f7fafc;
+            position: relative;
+        }
+        #quizImage {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .crop {
+            transform: scale(3.5) translate(10%, 5%);
+        }
+        
+        .question-text {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #2d3748;
+        }
+        
+        .choice-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .choice {
+            background: #ebf8ff;
+            color: #3182ce;
+        }
+        .choice:hover {
+            background: #bee3f8;
+            transform: translateY(-2px);
+        }
+        .next {
+            background: #48bb78;
+            color: white;
+            width: 100%;
+            margin-top: 20px;
+            display: none;
+        }
+        .next:hover { background: #38a169; }
+
+        #feedback {
+            font-size: 24px;
+            font-weight: 800;
+            margin-top: 20px;
+            min-height: 36px;
+        }
+        #explanation {
+            margin-top: 15px;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #4a5568;
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 12px;
+            display: none;
+        }
+        
+        .correct { color: #38a169; }
+        .wrong { color: #e53e3e; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎵 국악기 탐정 퀴즈</h1>
+    <p id="progress">준비 중...</p>
+
+    <div id="imageBox">
+        <img id="quizImage" src="" alt="국악기 이미지">
+    </div>
+
+    <div id="question" class="question-text">사진의 일부를 보고 악기 이름을 맞춰보세요!</div>
+    
+    <div id="choices" class="choice-container"></div>
+
+    <p id="feedback"></p>
+    <div id="explanation"></div>
+
+    <button id="nextBtn" class="next" onclick="handleNext()">다음 단계로 ➔</button>
+</div>
+
+<script>
+    const quizData = [
+        { name: "가야금", type: "현악기", image: "images/gayageum.JPG", desc: "가야금은 12개의 줄을 손가락으로 뜯거나 튕겨서 소리를 내는 우리나라의 대표적인 현악기입니다." },
+        { name: "해금", type: "현악기", image: "images/haegeum.JPG", desc: "해금은 두 줄 사이에 활을 넣어 문질러서 소리를 내는 현악기로, 해학적이고 독특한 음색을 가졌습니다." },
+        { name: "단소", type: "관악기", image: "images/danso.JPG", desc: "단소는 세로로 불어서 소리를 내는 관악기입니다. 맑고 고운 소리가 특징이며 배우기 비교적 쉽습니다." },
+        { name: "태평소", type: "관악기", image: "images/taepyeongso.JPG", desc: "태평소는 소리가 매우 크고 시원해서 축제나 군악 등 야외 행사에 자주 쓰이는 관악기입니다." },
+        { name: "장구", type: "타악기", image: "images/janggu.JPG", desc: "장구는 모래시계 모양의 통 양쪽에 가죽을 붙여 만든 타악기로, 민속악의 장단을 맞추는 데 필수적입니다." },
+        { name: "꽹과리", type: "타악기", image: "images/kkwaenggwari.JPG", desc: "꽹과리는 놋쇠로 만든 작은 징 모양의 타악기로, 농악에서 전체 흐름을 이끄는 지휘자 역할을 합니다." }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let step = 0; // 0: 이름 퀴즈, 1: 종류 퀴즈
+
+    function initQuiz() {
+        const q = quizData[currentIdx];
+        document.getElementById("progress").innerText = `문제 ${currentIdx + 1} / ${quizData.length}`;
+        document.getElementById("quizImage").src = q.image;
+        document.getElementById("quizImage").classList.add("crop");
+        document.getElementById("question").innerText = "이 악기의 이름은 무엇일까요?";
+        document.getElementById("feedback").innerText = "";
+        document.getElementById("explanation").style.display = "none";
+        document.getElementById("nextBtn").style.display = "none";
+        
+        // 보기를 랜덤하게 생성
+        const others = quizData.filter(v => v.name !== q.name).map(v => v.name);
+        const shuffledOthers = others.sort(() => Math.random() - 0.5).slice(0, 3);
+        const finalChoices = [q.name, ...shuffledOthers].sort(() => Math.random() - 0.5);
+        
+        renderButtons(finalChoices, 'name');
+    }
+
+    function renderButtons(list, mode) {
+        const container = document.getElementById("choices");
+        container.innerHTML = "";
+        list.forEach(item => {
+            const btn = document.createElement("button");
+            btn.className = "choice";
+            btn.innerText = item;
+            btn.onclick = () => checkAnswer(item, mode);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(choice, mode) {
+        const q = quizData[currentIdx];
+        const feedback = document.getElementById("feedback");
+        const isCorrect = (mode === 'name' ? choice === q.name : choice === q.type);
+
+        if (isCorrect) {
+            score++;
+            feedback.innerText = "🎉 정답입니다!";
+            feedback.className = "correct";
+        } else {
+            feedback.innerText = `❌ 틀렸어요. 정답은 [${mode === 'name' ? q.name : q.type}]!`;
+            feedback.className = "wrong";
+        }
+
+        if (mode === 'name') {
+            document.getElementById("quizImage").classList.remove("crop");
+            document.getElementById("explanation").innerText = q.desc;
+            document.getElementById("explanation").style.display = "block";
+            document.getElementById("nextBtn").innerText = "다음: 악기 종류 맞히기 ➔";
+            step = 1;
+        } else {
+            document.getElementById("nextBtn").innerText = "다음 문제로 ➔";
+            step = 2;
+        }
+
+        document.getElementById("choices").innerHTML = "";
+        document.getElementById("nextBtn").style.display = "block";
+    }
+
+    function handleNext() {
+        if (step === 1) {
+            document.getElementById("question").innerText = `${quizData[currentIdx].name}은(는) 어떤 종류의 악기일까요?`;
+            document.getElementById("feedback").innerText = "";
+            document.getElementById("explanation").style.display = "none";
+            document.getElementById("nextBtn").style.display = "none";
+            renderButtons(["현악기", "관악기", "타악기"], 'type');
+        } else {
+            currentIdx++;
+            if (currentIdx < quizData.length) {
+                step = 0;
+                initQuiz();
+            } else {
+                showFinalResult();
+            }
+        }
+    }
+
+    function showFinalResult() {
+        const total = quizData.length * 2;
+        let rank = score >= total * 0.9 ? "🏆 국악기 마스터" : score >= total * 0.7 ? "🎵 국악 탐험가" : "🌱 국악 새싹";
+        
+        document.querySelector(".container").innerHTML = `
+            <h1>${rank}</h1>
+            <h2 style="font-size: 40px; margin: 20px 0;">${score} / ${total}점</h2>
+            <p style="font-size: 18px; color: #4a5568;">모든 문제를 마쳤습니다!<br>우리 국악기에 대해 더 잘 알게 되었나요?</p>
+            <button class="next" style="display:block; margin-top:30px;" onclick="location.reload()">다시 도전하기</button>
+        `;
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
